@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PrimeVibe Ultra - Final Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --bg: #000; --text: #fff; --accent: #ff0000; --card: #121212; --gray: #222; }
+        body { background: var(--bg); color: var(--text); font-family: 'Roboto', sans-serif; margin: 0; overflow-x: hidden; }
+
+        /* Splash Screen */
+        #splash { position: fixed; inset: 0; background: #000; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .splash-logo { font-size: 80px; color: red; margin-bottom: 20px; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        /* Spinner */
+        .spinner { width: 40px; height: 40px; border: 4px solid #333; border-top: 4px solid var(--accent); border-radius: 50%; animation: spin 1s linear infinite; margin: 20px auto; display: none; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Header */
+        .header { position: fixed; top: 0; width: 100%; background: #000; padding: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--gray); z-index: 1000; box-sizing: border-box; }
+        .main-container { padding: 75px 12px 80px; } /* Added padding for bottom nav */
+
+        /* Video Grid */
+        .v-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+        .v-card { background: var(--card); border-radius: 12px; overflow: hidden; position: relative; border: 1px solid #1a1a1a; }
+        .v-img { width: 100%; aspect-ratio: 16/9; object-fit: cover; cursor: pointer; }
+        .v-info { padding: 10px; font-size: 13px; font-weight: 500; height: 35px; overflow: hidden; }
+
+        /* Player Screen */
+        #player-layer { position: fixed; inset: 0; background: #000; z-index: 5000; display: none; flex-direction: column; overflow-y: auto; }
+        #player-layer.mini { top: auto; left: auto; right: 10px; bottom: 80px; width: 180px; height: 110px; border-radius: 12px; border: 2px solid var(--accent); z-index: 9999; }
+        .video-sticky { position: sticky; top: 0; width: 100%; aspect-ratio: 16/9; background: #000; z-index: 5001; }
+        .p-actions { padding: 10px; display: flex; flex-direction: column; gap: 10px; background: #000; }
+        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn { flex: 1; min-width: 70px; padding: 10px; border: none; border-radius: 8px; font-weight: bold; color: white; cursor: pointer; font-size: 11px; display: flex; align-items: center; justify-content: center; gap: 5px; }
+
+        /* Bottom Navigation (YouTube Style) */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #000; border-top: 1px solid #222; display: flex; justify-content: space-around; padding: 10px 0; z-index: 6000; }
+        .nav-item { color: #888; text-align: center; font-size: 10px; cursor: pointer; text-decoration: none; }
+        .nav-item i { font-size: 20px; display: block; margin-bottom: 3px; }
+        .nav-item.active { color: #fff; }
+        .nav-item.active i { color: var(--accent); }
+
+        /* Shorts Container */
+        #shorts-layer { position: fixed; inset: 0; background: #000; z-index: 4500; display: none; padding-bottom: 60px; }
+        .short-frame { width: 100%; height: 100%; border: none; }
+
+        /* Search Overlay */
+        #search-overlay { position: fixed; inset: 0; background: #000; z-index: 7000; display: none; flex-direction: column; padding: 15px; }
+        .search-bar { display: flex; gap: 10px; align-items: center; }
+        .input-box { flex: 1; background: var(--gray); border-radius: 25px; display: flex; align-items: center; padding: 5px 15px; }
+        #s-input { flex: 1; background: transparent; border: none; color: #fff; padding: 10px; outline: none; }
+
+        .close-mini { position: absolute; top: -5px; left: -5px; background: red; color: white; border-radius: 50%; width: 22px; height: 22px; display: none; align-items: center; justify-content: center; z-index: 10001; font-weight: bold; cursor: pointer; }
+        #player-layer.mini .close-mini { display: flex; }
+    </style>
+</head>
+<body>
+
+    <div id="splash">
+        <i class="fab fa-youtube splash-logo"></i>
+        <h1 style="letter-spacing: 2px;">PRIME<span style="color:red">VIBE</span></h1>
+        <p style="color: #666; font-size: 14px;">Loading Ad-Free Experience...</p>
+    </div>
+
+    <div class="header">
+        <div onclick="goHome()" style="font-size:20px; font-weight:900; color:red; cursor: pointer;">PRIME<span style="color:white">VIBE</span></div>
+        <div style="display:flex; gap:15px; font-size:18px;">
+            <i class="fas fa-heart" onclick="showSaved()" style="cursor: pointer;"></i>
+            <i class="fas fa-search" onclick="openSearch()" style="cursor: pointer;"></i>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div id="main-grid" class="v-grid"></div>
+        <div class="spinner" id="main-loader" style="display:block;"></div>
+    </div>
+
+    <div id="shorts-layer">
+        <iframe class="short-frame" id="shorts-iframe" src=""></iframe>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="goHome()"><i class="fas fa-house"></i>Home</div>
+        <div class="nav-item" onclick="openShorts()"><i class="fas fa-bolt"></i>Shorts</div>
+        <div class="nav-item" onclick="showSaved()"><i class="fas fa-heart"></i>Hearts</div>
+        <div class="nav-item" onclick="openSearch()"><i class="fas fa-user"></i>Library</div>
+    </div>
+
+    <div id="search-overlay">
+        <div class="search-bar">
+            <i class="fas fa-arrow-left" onclick="closeSearch()" style="cursor: pointer;"></i>
+            <div class="input-box">
+                <input type="text" id="s-input" placeholder="Search song or video..." onkeydown="if(event.key==='Enter') doSearch()">
+                <i class="fas fa-microphone" id="voice-btn" style="color:red; margin:0 10px; cursor: pointer;"></i>
+                <i class="fas fa-search" onclick="doSearch()" style="cursor: pointer;"></i>
+            </div>
+        </div>
+        <div id="history-list" style="margin-top:20px;"></div>
+    </div>
+
+    <div id="player-layer">
+        <div class="close-mini" onclick="fullyClosePlayer()">×</div>
+        <div class="video-sticky" id="vid-cont" onclick="maximizePlayer()">
+            <iframe id="v-frame" style="width:100%; height:100%;" frameborder="0" allow="autoplay; fullscreen" allowfullscreen></iframe>
+        </div>
+        <div class="p-actions">
+            <div class="btn-row">
+                <button class="btn" style="background:#333;" onclick="minimizePlayer()"><i class="fas fa-compress"></i> Chhota</button>
+                <button class="btn" style="background:#444;" onclick="toggleMP3()" id="mp3-btn"><i class="fas fa-music"></i> MP3 Mode</button>
+                <a class="btn" style="background:#075e54; text-decoration:none;" id="dl-link" target="_blank"><i class="fas fa-download"></i> Save</a>
+            </div>
+        </div>
+        <div id="rel-grid" class="v-grid" style="padding:10px;"></div>
+    </div>
+
+    <script>
+        // Use a more stable backup proxy if Invidious fails
+        const API_SEARCH = "https://pipedapi.kavin.rocks/search?q=";
+        let activeVid = "", isMini = false, isMP3 = false;
+
+        window.onload = () => { 
+            setTimeout(() => { 
+                document.getElementById('splash').style.display = 'none'; 
+                loadVideos("trending india"); 
+            }, 2500); 
+        };
+
+        async function loadVideos(query, target = 'main-grid') {
+            document.getElementById('main-loader').style.display = 'block';
+            try {
+                const res = await fetch(`${API_SEARCH}${encodeURIComponent(query)}&filter=videos`);
+                const data = await res.json();
+                const grid = document.getElementById(target);
+                grid.innerHTML = "";
+                
+                data.items.forEach(v => {
+                    const div = document.createElement('div');
+                    div.className = 'v-card';
+                    div.innerHTML = `
+                        <img class="v-img" src="${v.thumbnail}" onclick="openPlayer('${v.url.split('=')[1]}', '${v.title.replace(/'/g,"")}')">
+                        <div class="v-info">${v.title}</div>
+                        <i class="fas fa-plus" style="position:absolute; top:5px; right:5px; background:rgba(0,0,0,0.6); padding:5px; border-radius:5px;" onclick="saveToFav('${v.url.split('=')[1]}', '${v.title}')"></i>
+                    `;
+                    grid.appendChild(div);
+                });
+            } catch(e) { 
+                // Fallback direct to YouTube display if API fails
+                document.getElementById('main-grid').innerHTML = "<p style='text-align:center; padding:20px;'>Re-connecting to YouTube...</p>";
+                setTimeout(() => goHome(), 2000);
+            }
+            document.getElementById('main-loader').style.display = 'none';
+        }
+
+        function openPlayer(id, title) {
+            activeVid = id;
+            const p = document.getElementById('player-layer');
+            p.style.display = 'flex';
+            p.classList.remove('mini');
+            document.getElementById('v-frame').src = `https://www.youtube.com/embed/${id}?autoplay=1&rel=0`;
+            document.getElementById('dl-link').href = `https://y2meta.app/en/youtube/${id}`;
+            loadVideos(title, 'rel-grid');
+        }
+
+        function openShorts() {
+            document.getElementById('shorts-layer').style.display = 'block';
+            document.getElementById('shorts-iframe').src = "https://www.youtube.com/embed?listType=playlist&list=PLuvm5L7E-2mUe7nNl2w_Wb0L-lJ_C6e9v";
+            updateNav(1);
+        }
+
+        function goHome() {
+            document.getElementById('shorts-layer').style.display = 'none';
+            document.getElementById('shorts-iframe').src = "";
+            loadVideos("trending india");
+            updateNav(0);
+        }
+
+        function updateNav(index) {
+            document.querySelectorAll('.nav-item').forEach((item, i) => {
+                item.classList.toggle('active', i === index);
+            });
+        }
+
+        function doSearch() {
+            const q = document.getElementById('s-input').value;
+            if(q) {
+                loadVideos(q);
+                closeSearch();
+            }
+        }
+
+        function openSearch() { document.getElementById('search-overlay').style.display = 'flex'; }
+        function closeSearch() { document.getElementById('search-overlay').style.display = 'none'; }
+        
+        function minimizePlayer() { isMini = true; document.getElementById('player-layer').classList.add('mini'); }
+        function maximizePlayer() { if(isMini) { isMini = false; document.getElementById('player-layer').classList.remove('mini'); } }
+        function fullyClosePlayer() { document.getElementById('v-frame').src = ""; document.getElementById('player-layer').style.display = 'none'; }
+        
+        function toggleMP3() {
+            isMP3 = !isMP3;
+            document.getElementById('vid-cont').style.opacity = isMP3 ? "0.1" : "1";
+            document.getElementById('mp3-btn').style.background = isMP3 ? "blue" : "#444";
+        }
+
+        function saveToFav(id, title) {
+            let s = JSON.parse(localStorage.getItem('my_fav') || '[]');
+            if(!s.find(x => x.id === id)) {
+                s.push({id, title}); 
+                localStorage.setItem('my_fav', JSON.stringify(s));
+                alert("Saved to Library!");
+            }
+        }
+
+        function showSaved() {
+            let s = JSON.parse(localStorage.getItem('my_fav') || '[]');
+            const grid = document.getElementById('main-grid');
+            grid.innerHTML = s.length ? "" : "<p style='text-align:center;'>Library is empty</p>";
+            s.forEach(v => {
+                const div = document.createElement('div');
+                div.className = 'v-card';
+                div.innerHTML = `<img class="v-img" src="https://img.youtube.com/vi/${v.id}/mqdefault.jpg" onclick="openPlayer('${v.id}', '${v.title}')"><div class="v-info">${v.title}</div>`;
+                grid.appendChild(div);
+            });
+            updateNav(2);
+        }
+    </script>
+</body>
+</html>
